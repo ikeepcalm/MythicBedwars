@@ -72,6 +72,20 @@ public class RedisKeys {
         return key("rewards", "pending", playerId.toString());
     }
 
+    /**
+     * A bundle popped for a player, kept until it is applied, so it survives a restart.
+     */
+    public String rewardsParked(UUID playerId) {
+        return key("rewards", "parked", playerId.toString());
+    }
+
+    /**
+     * Who is draining this player's rewards right now, on any server.
+     */
+    public String rewardsDrain(UUID playerId) {
+        return key("rewards", "drain", playerId.toString());
+    }
+
     public String rewardsGranted(String eventId) {
         return key("rewards", "granted", eventId);
     }
