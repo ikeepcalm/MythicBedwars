@@ -1,7 +1,7 @@
 name: MythicBedwars
 version: '${version}'
 main: dev.ua.ikeepcalm.bedwars.MythicBedwars
-api-version: '26.3'
+api-version: '26.4'
 authors: [ ikeepcaIm ]
 description: "Magic addon for Marcely's Bedwars using Circle of Imagination"
 depend:
