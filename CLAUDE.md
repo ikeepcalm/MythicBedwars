@@ -35,7 +35,7 @@ Practical rules when editing:
 
 ## 🛠️ Build and Development Commands
 
-Gradle 9.1 wrapper, **Java 25**, Paper API **26.3**. The wrapper runs on the installed JDK 25; no
+Gradle 9.1 wrapper, **Java 25**, Paper API **26.4**. The wrapper runs on the installed JDK 25; no
 `JAVA_HOME` override is needed.
 
 - **Compile**: `./gradlew compileJava`
@@ -190,7 +190,7 @@ Consequences worth knowing:
 
 ## 🎨 Coding Guidelines
 
-1. **Java 25**, Paper **26.3**, Lombok. Follow the `java-style` house style.
+1. **Java 25**, Paper **26.4**, Lombok. Follow the `java-style` house style.
 2. **Kyori Adventure** for all chat, bossbars and titles. Never hardcode `§`; legacy `&` codes belong
    only in the locale files, which `LocaleLoader` deserializes with `legacyAmpersand()`. A
    MiniMessage tag in a locale string renders **literally**.
@@ -212,7 +212,7 @@ Consequences worth knowing:
    (`configManager` -> `getConfigManager`, `localeManager`, `arenaPathwayManager`); renaming a field
    renames the getter every other class calls.
 9. **Dependencies**
-   - Paper API `26.3` (`api-version: '26.3'`).
+   - Paper API `26.4` (`api-version: '26.4'`).
    - `MBedwars` 5.5.5+ — `softdepend`; runtime-gated in `checkMBedwarsSupported()`. Compiles against
      the 5.5.7 API.
    - `CircleOfImagination` 1.6.1-SNAPSHOT API — `depend`. Newer additions are probed at runtime by
