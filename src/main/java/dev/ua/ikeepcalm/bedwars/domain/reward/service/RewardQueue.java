@@ -10,6 +10,7 @@ import dev.ua.ikeepcalm.bedwars.net.transport.RedisKeys;
 import lombok.RequiredArgsConstructor;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -43,11 +44,54 @@ public class RewardQueue {
             return n
             """;
 
+    /** How long one server may hold a player's drain before another may take over. */
+    private static final int DRAIN_LOCK_SECONDS = 120;
+
     private final MythicBedwars plugin;
     private final RedisClient client;
     private final RedisKeys keys;
     private final RewardConfig config;
     private final Gson gson = new Gson();
+
+    /**
+     * Takes the per-player drain. Only one server may hand out a player's rewards at a time, so an
+     * overlapping join cannot pop the same bundle twice.
+     */
+    public boolean beginDrain(UUID playerId) {
+        return client.setIfAbsent(keys.rewardsDrain(playerId), "1", DRAIN_LOCK_SECONDS);
+    }
+
+    public void endDrain(UUID playerId) {
+        client.delete(keys.rewardsDrain(playerId));
+    }
+
+    /** Keeps a popped bundle beside the queue until it has been handed out, so a restart cannot lose it. */
+    public void park(RewardBundle bundle) {
+        client.hset(keys.rewardsParked(bundle.getPlayerId()),
+                Map.of(bundle.getEventId(), gson.toJson(bundle)),
+                Math.max(config.queueTtlSeconds(), DRAIN_LOCK_SECONDS));
+    }
+
+    public void unpark(RewardBundle bundle) {
+        client.hdel(keys.rewardsParked(bundle.getPlayerId()), bundle.getEventId());
+    }
+
+    /**
+     * Bundles still parked when the next drain starts come from an interrupted delivery. They are set
+     * aside for staff instead of being paid out again, because it is unknown which grants went through.
+     */
+    public void reportStuck(UUID playerId) {
+        Map<String, String> parked = client.hgetAll(keys.rewardsParked(playerId));
+        if (parked.isEmpty()) {
+            return;
+        }
+        plugin.log("{} reward bundle(s) were interrupted for {}; they are in the dead-letter list for staff.",
+                parked.size(), playerId);
+        parked.forEach((eventId, payload) -> {
+            client.rpushCapped(keys.rewardsDeadLetter(), payload, 200);
+            client.hdel(keys.rewardsParked(playerId), eventId);
+        });
+    }
 
     public boolean emit(RewardBundle bundle) {
         long result = client.evalLong(EMIT,

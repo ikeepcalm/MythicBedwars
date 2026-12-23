@@ -75,11 +75,26 @@ public class RewardRedeemer {
     }
 
     private void drain(Player player) {
+        UUID playerId = player.getUniqueId();
+        // One drain at a time across the network, and anything a previous attempt left behind goes to staff
+        if (!queue.beginDrain(playerId)) {
+            return;
+        }
+        queue.reportStuck(playerId);
+
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             List<RewardBundle> claimed = claimPending(player);
-            if (!claimed.isEmpty()) {
-                Bukkit.getScheduler().runTask(plugin, () -> applyClaimed(player, claimed));
+            if (claimed.isEmpty()) {
+                queue.endDrain(playerId);
+                return;
             }
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                try {
+                    applyClaimed(player, claimed);
+                } finally {
+                    queue.endDrain(playerId);
+                }
+            });
         });
     }
 
@@ -91,13 +106,19 @@ public class RewardRedeemer {
                 break;
             }
 
+            // Popped but not yet granted: keep it in Redis until the outcome is known
+            queue.park(bundle);
+
             ClaimOutcome outcome = queue.claim(bundle);
             if (outcome == ClaimOutcome.UNAVAILABLE) {
+                queue.unpark(bundle);
                 queue.returnToQueue(bundle);
                 break;
             }
             if (outcome == ClaimOutcome.CLAIMED) {
                 claimed.add(bundle);
+            } else {
+                queue.unpark(bundle);
             }
         }
         return claimed;
@@ -105,22 +126,32 @@ public class RewardRedeemer {
 
     private void applyClaimed(Player player, List<RewardBundle> claimed) {
         List<RewardBundle> giveBack = new ArrayList<>();
+        List<RewardBundle> settled = new ArrayList<>();
 
-        if (!player.isOnline()) {
+        // Resolved now: a quick reconnect can otherwise hand the rewards to the previous session
+        Player target = Bukkit.getPlayer(player.getUniqueId());
+
+        if (target == null || !target.isOnline()) {
             giveBack.addAll(claimed);
         } else {
             for (RewardBundle bundle : claimed) {
                 try {
-                    apply(player, bundle, giveBack);
+                    int before = giveBack.size();
+                    apply(target, bundle, giveBack);
+                    if (giveBack.size() == before) {
+                        settled.add(bundle);
+                    }
                 } catch (RuntimeException exception) {
                     plugin.log("Failed to apply rewards for {} ({}): {}",
-                            player.getName(), bundle.getEventId(), String.valueOf(exception.getMessage()));
+                            target.getName(), bundle.getEventId(), String.valueOf(exception.getMessage()));
                     giveBack.add(bundle);
                 }
             }
         }
 
+        settled.forEach(queue::unpark);
         if (!giveBack.isEmpty()) {
+            giveBack.forEach(queue::unpark);
             plugin.offMainThread(() -> giveBack.reversed().forEach(queue::returnToQueue));
         }
     }
