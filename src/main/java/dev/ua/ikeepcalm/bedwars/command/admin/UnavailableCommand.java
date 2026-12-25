@@ -1,6 +1,7 @@
 package dev.ua.ikeepcalm.bedwars.command.admin;
 
 import dev.ua.ikeepcalm.bedwars.MythicBedwars;
+import dev.ua.ikeepcalm.bedwars.config.models.source.MessageKind;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -18,7 +19,7 @@ public class UnavailableCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, String[] args) {
-        sender.sendMessage(plugin.getLocaleManager().formatMessage(sender, messageKey));
+        plugin.getLocaleManager().send(sender, MessageKind.WARNING, messageKey);
         return true;
     }
 

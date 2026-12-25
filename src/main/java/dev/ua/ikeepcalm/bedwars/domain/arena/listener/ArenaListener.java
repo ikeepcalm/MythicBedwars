@@ -14,6 +14,7 @@ import de.marcely.bedwars.api.event.player.PlayerQuitArenaEvent;
 import de.marcely.bedwars.api.event.player.PlayerTeamChangeEvent;
 import dev.ua.ikeepcalm.bedwars.MythicBedwars;
 import dev.ua.ikeepcalm.bedwars.config.LocaleLoader;
+import dev.ua.ikeepcalm.bedwars.config.models.source.MessageKind;
 import dev.ua.ikeepcalm.bedwars.domain.item.service.MaterialGrantService;
 import dev.ua.ikeepcalm.bedwars.domain.item.service.SandboxItems;
 import dev.ua.ikeepcalm.bedwars.domain.pathway.model.PlayerMagicData;
@@ -142,12 +143,10 @@ public class ArenaListener implements Listener {
         double actingPercent = neededActing > 0 ? (double) primary.getActing() / neededActing * 100 : 0;
 
         LocaleLoader locale = plugin.getLocaleManager();
-        player.sendMessage(locale.formatMessage(player, "magic.summary.header"));
-        player.sendMessage(locale.formatMessage(player, "magic.summary.pathway", "pathway", data.getPathway()));
-        player.sendMessage(locale.formatMessage(player, "magic.summary.sequence", "sequence", primary.getSequence()));
-        player.sendMessage(locale.formatMessage(player, "magic.summary.acting", "percent", String.format("%.1f", actingPercent)));
+        locale.send(player, MessageKind.FATE, "magic.summary.result", "pathway", data.getPathway(),
+                "sequence", primary.getSequence(), "percent", String.format("%.1f", actingPercent));
         if (winner != null && winner.equals(arena.getPlayerTeam(player))) {
-            player.sendMessage(locale.formatMessage(player, "magic.summary.victory"));
+            locale.send(player, MessageKind.FATE, "magic.summary.victory");
         }
     }
 
@@ -262,7 +261,7 @@ public class ArenaListener implements Listener {
         int penalty = (int) (currentActing * penaltyFraction);
         if (penalty > 0) {
             circleOfImaginationAPI.beyonders().setVirtualActing(victim.getUniqueId(), Math.max(0, currentActing - penalty));
-            victim.sendMessage(plugin.getLocaleManager().formatMessage(victim, "magic.messages.death_penalty", "amount", penalty));
+            plugin.getLocaleManager().send(victim, MessageKind.WARNING, "magic.messages.death_penalty", "amount", penalty);
         }
     }
 
@@ -290,7 +289,7 @@ public class ArenaListener implements Listener {
         }
 
         materials.give(killer, ingredient);
-        killer.sendMessage(plugin.getLocaleManager().formatMessage(killer, "magic.messages.ingredient_harvested"));
+        plugin.getLocaleManager().send(killer, MessageKind.REWARD, "magic.messages.ingredient_harvested");
     }
 
     private int victimSequence(Player victim) {

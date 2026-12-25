@@ -1,6 +1,8 @@
 package dev.ua.ikeepcalm.bedwars.net.minigame.service;
 
 import dev.ua.ikeepcalm.bedwars.MythicBedwars;
+import dev.ua.ikeepcalm.bedwars.config.LocaleLoader;
+import dev.ua.ikeepcalm.bedwars.config.models.source.MessageKind;
 import dev.ua.ikeepcalm.bedwars.config.models.source.NetworkRole;
 import dev.ua.ikeepcalm.bedwars.net.minigame.model.EventReservation;
 import dev.ua.ikeepcalm.bedwars.net.protocol.model.PlayerReturnPayload;
@@ -43,17 +45,17 @@ public class EventReturnService {
                 .lifetime(CALLBACK_LIFETIME)
                 .build();
 
-        Component button = plugin.getLocaleManager().formatMessage(player, "magic.event.return.button")
+        Component button = plugin.getLocaleManager().chatMessage(player, "magic.event.return.button")
                 .clickEvent(ClickEvent.callback(audience -> {
                     if (audience instanceof Player clicker) {
                         returnNow(clicker, reservation, outcome);
                     }
                 }, options));
 
-        player.sendMessage(plugin.getLocaleManager().formatMessage(player, "magic.event.return.offer"));
-        player.sendMessage(button);
-        player.sendMessage(plugin.getLocaleManager().formatMessage(player, "magic.event.return.auto",
-                "seconds", autoAfterSeconds));
+        plugin.getLocaleManager().send(player, MessageKind.FATE, "magic.event.return.offer");
+        LocaleLoader locale = plugin.getLocaleManager();
+        locale.send(player, MessageKind.FATE, Component.empty().append(button).append(Component.space())
+                .append(locale.chatMessage(player, "magic.event.return.auto", "seconds", autoAfterSeconds)));
 
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             Player still = Bukkit.getPlayer(playerId);
@@ -71,8 +73,8 @@ public class EventReturnService {
         recordOnly(player.getUniqueId(), reservation, outcome);
 
         String server = plugin.getConfigManager().getSmpVelocityServer();
-        player.sendMessage(plugin.getLocaleManager().formatMessage(player, "magic.event.return.transferring",
-                "server", server));
+        plugin.getLocaleManager().send(player, MessageKind.FATE, "magic.event.return.transferring",
+                "server", server);
         plugin.getTransferService().transfer(player, server);
     }
 

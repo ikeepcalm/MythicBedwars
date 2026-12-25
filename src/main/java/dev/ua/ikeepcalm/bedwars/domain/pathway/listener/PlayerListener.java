@@ -3,6 +3,7 @@ package dev.ua.ikeepcalm.bedwars.domain.pathway.listener;
 import de.marcely.bedwars.api.BedwarsAPI;
 import de.marcely.bedwars.api.arena.Arena;
 import dev.ua.ikeepcalm.bedwars.MythicBedwars;
+import dev.ua.ikeepcalm.bedwars.config.models.source.MessageKind;
 import dev.ua.ikeepcalm.bedwars.domain.pathway.model.PlayerMagicData;
 import dev.ua.ikeepcalm.coi.api.event.AbilityUsageEvent;
 import dev.ua.ikeepcalm.coi.api.event.MagicBlockEvent;
@@ -39,7 +40,7 @@ public class PlayerListener implements Listener {
 
         if (!plugin.getVotingManager().isMagicEnabled(arena.getName())) {
             event.setCancelled(true);
-            player.sendMessage(plugin.getLocaleManager().formatMessage(player, "magic.shop.material.no_magic"));
+            plugin.getLocaleManager().send(player, MessageKind.WARNING, "magic.shop.material.no_magic");
             return;
         }
 

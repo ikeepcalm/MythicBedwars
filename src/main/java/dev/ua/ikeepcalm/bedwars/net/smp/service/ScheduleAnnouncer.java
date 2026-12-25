@@ -1,8 +1,9 @@
 package dev.ua.ikeepcalm.bedwars.net.smp.service;
 
 import dev.ua.ikeepcalm.bedwars.MythicBedwars;
+import dev.ua.ikeepcalm.bedwars.config.LocaleLoader;
+import dev.ua.ikeepcalm.bedwars.config.models.source.MessageKind;
 import dev.ua.ikeepcalm.bedwars.net.smp.model.ScheduleOutlook;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
@@ -95,10 +96,10 @@ public class ScheduleAnnouncer {
                 continue;
             }
 
-            player.sendMessage(plugin.getLocaleManager().formatMessage(player,
-                    "magic.event.countdown.upcoming", "minutes", minutes));
+            plugin.getLocaleManager().send(player, MessageKind.FATE,
+                    "magic.event.countdown.upcoming", "minutes", minutes);
             if (warn) {
-                player.sendMessage(shortfall(player, outlook));
+                sendShortfall(player, outlook);
             }
             player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 0.5f, 1.6f);
         }
@@ -106,32 +107,34 @@ public class ScheduleAnnouncer {
         plugin.log("Announced the next event in {} minute(s){}.", minutes, warn ? " with a player shortfall warning" : "");
     }
 
-    public List<Component> describeFor(Player player) {
+    public void describeTo(Player player) {
+        LocaleLoader locale = plugin.getLocaleManager();
         ScheduleOutlook outlook = recruitment.outlook();
 
         if (!outlook.isEnabled()) {
-            return List.of(plugin.getLocaleManager().formatMessage(player, "magic.event.countdown.disabled"));
+            locale.send(player, MessageKind.INFO, "magic.event.countdown.disabled");
+            return;
         }
 
         if (outlook.isEventInFlight()) {
-            return List.of(plugin.getLocaleManager().formatMessage(player, "magic.event.countdown.in_flight"));
+            locale.send(player, MessageKind.FATE, "magic.event.countdown.in_flight");
+            return;
         }
 
-        Component headline = outlook.getMillisUntilDue() <= 0L
-                ? plugin.getLocaleManager().formatMessage(player, "magic.event.countdown.due_now")
-                : plugin.getLocaleManager().formatMessage(player, "magic.event.countdown.upcoming",
-                "minutes", outlook.getMinutesUntilDue());
-
-        Component population = plugin.getLocaleManager().formatMessage(player, "magic.event.countdown.population",
+        if (outlook.getMillisUntilDue() <= 0L) {
+            locale.send(player, MessageKind.FATE, "magic.event.countdown.due_now");
+        } else {
+            locale.send(player, MessageKind.FATE, "magic.event.countdown.upcoming", "minutes", outlook.getMinutesUntilDue());
+        }
+        locale.send(player, MessageKind.INFO, "magic.event.countdown.population",
                 "online", outlook.getOnlineEligible(), "needed", outlook.getRequiredPlayers());
-
-        return outlook.isShortfall()
-                ? List.of(headline, population, shortfall(player, outlook))
-                : List.of(headline, population);
+        if (outlook.isShortfall()) {
+            sendShortfall(player, outlook);
+        }
     }
 
-    private Component shortfall(Player player, ScheduleOutlook outlook) {
-        return plugin.getLocaleManager().formatMessage(player, "magic.event.countdown.shortfall",
+    private void sendShortfall(Player player, ScheduleOutlook outlook) {
+        plugin.getLocaleManager().send(player, MessageKind.WARNING, "magic.event.countdown.shortfall",
                 "online", outlook.getOnlineEligible(),
                 "needed", outlook.getRequiredPlayers(),
                 "missing", outlook.getMissing());

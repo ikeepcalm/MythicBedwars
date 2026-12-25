@@ -1,6 +1,7 @@
 package dev.ua.ikeepcalm.bedwars.command.admin;
 
 import dev.ua.ikeepcalm.bedwars.MythicBedwars;
+import dev.ua.ikeepcalm.bedwars.config.models.source.MessageKind;
 import dev.ua.ikeepcalm.bedwars.net.protocol.model.Heartbeat;
 import dev.ua.ikeepcalm.bedwars.net.protocol.source.CancelReason;
 import dev.ua.ikeepcalm.bedwars.net.service.NetworkService;
@@ -32,7 +33,7 @@ public class EventCommand {
 
         String subcommand = args[1].toLowerCase(Locale.ROOT);
         if (!PLAYER_SUBCOMMANDS.contains(subcommand) && !sender.hasPermission(Subcommands.ADMIN_PERMISSION)) {
-            sender.sendMessage(plugin.getLocaleManager().formatMessage(sender, "magic.commands.no_permission"));
+            plugin.getLocaleManager().send(sender, MessageKind.WARNING, "magic.commands.no_permission");
             return;
         }
 
@@ -49,8 +50,8 @@ public class EventCommand {
     }
 
     public void sendHelp(CommandSender sender) {
-        sender.sendMessage(Component.text("/mb event join - Sign up for the event being advertised", NamedTextColor.YELLOW));
-        sender.sendMessage(Component.text("/mb event next - When the next event is due", NamedTextColor.YELLOW));
+        plugin.getLocaleManager().send(sender, MessageKind.INFO, "magic.event.countdown.help_join");
+        plugin.getLocaleManager().send(sender, MessageKind.INFO, "magic.event.countdown.help_next");
 
         if (!sender.hasPermission(Subcommands.ADMIN_PERMISSION)) {
             return;
@@ -89,32 +90,32 @@ public class EventCommand {
         }
 
         if (!player.hasPermission(Subcommands.JOIN_PERMISSION)) {
-            player.sendMessage(plugin.getLocaleManager().formatMessage(player, "magic.commands.no_permission"));
+            plugin.getLocaleManager().send(player, MessageKind.WARNING, "magic.commands.no_permission");
             return;
         }
 
         if (plugin.getScheduleAnnouncer() == null) {
-            player.sendMessage(plugin.getLocaleManager().formatMessage(player, "magic.event.countdown.not_here"));
+            plugin.getLocaleManager().send(player, MessageKind.WARNING, "magic.event.countdown.not_here");
             return;
         }
 
-        plugin.getScheduleAnnouncer().describeFor(player).forEach(player::sendMessage);
+        plugin.getScheduleAnnouncer().describeTo(player);
     }
 
     public void handleJoin(CommandSender sender) {
         if (!(sender instanceof Player player)) {
-            sender.sendMessage(plugin.getLocaleManager().formatMessage(sender, "magic.commands.player_only"));
+            plugin.getLocaleManager().send(sender, MessageKind.WARNING, "magic.commands.player_only");
             return;
         }
 
         if (!player.hasPermission(Subcommands.JOIN_PERMISSION)) {
-            player.sendMessage(plugin.getLocaleManager().formatMessage(player, "magic.commands.no_permission"));
+            plugin.getLocaleManager().send(player, MessageKind.WARNING, "magic.commands.no_permission");
             return;
         }
 
         RecruitmentManager recruitment = plugin.getRecruitmentManager();
         if (recruitment == null) {
-            player.sendMessage(plugin.getLocaleManager().formatMessage(player, "magic.event.signup.closed"));
+            plugin.getLocaleManager().send(player, MessageKind.WARNING, "magic.event.signup.closed");
             return;
         }
 
@@ -184,7 +185,7 @@ public class EventCommand {
         }
 
         if (plugin.getTransferService().transfer(target, destination)) {
-            target.sendMessage(plugin.getLocaleManager().formatMessage(target, "magic.event.transferring", "server", destination));
+            plugin.getLocaleManager().send(target, MessageKind.INFO, "magic.event.transferring", "server", destination);
             admin(sender, "Sending " + target.getName() + " to " + destination + "...", NamedTextColor.GREEN);
         } else {
             admin(sender, "Could not send " + target.getName() + " to " + destination + ".", NamedTextColor.RED);

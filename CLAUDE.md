@@ -194,6 +194,9 @@ Consequences worth knowing:
 2. **Kyori Adventure** for all chat, bossbars and titles. Never hardcode `§`; legacy `&` codes belong
    only in the locale files, which `LocaleLoader` deserializes with `legacyAmpersand()`. A
    MiniMessage tag in a locale string renders **literally**.
+   Chat goes only through `LocaleLoader.send(recipient, MessageKind, key, …)`: it puts the icon and the
+   `BedWars »` label before the line and turns the legacy colours into the server palette, so one key is one
+   line, without rulers or a leading symbol. `formatMessage` is for titles, bars and items.
 3. **Locale strings use flat `{name}` placeholders.** Use the `CommandSender` overloads
    (`formatMessage(sender, key, …)`) whenever the recipient is known — the plain overloads always
    resolve to EN.

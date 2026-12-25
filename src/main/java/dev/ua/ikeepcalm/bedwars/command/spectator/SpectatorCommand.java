@@ -3,6 +3,8 @@ package dev.ua.ikeepcalm.bedwars.command.spectator;
 import de.marcely.bedwars.api.BedwarsAPI;
 import de.marcely.bedwars.api.arena.Arena;
 import dev.ua.ikeepcalm.bedwars.MythicBedwars;
+import dev.ua.ikeepcalm.bedwars.config.LocaleLoader;
+import dev.ua.ikeepcalm.bedwars.config.models.source.MessageKind;
 import dev.ua.ikeepcalm.bedwars.domain.spectator.model.SpectatorData;
 import dev.ua.ikeepcalm.bedwars.util.command.Completions;
 import lombok.RequiredArgsConstructor;
@@ -28,19 +30,19 @@ public class SpectatorCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, String[] args) {
         if (!(sender instanceof Player player)) {
-            sender.sendMessage(plugin.getLocaleManager().formatMessage(sender, "magic.commands.player_only"));
+            plugin.getLocaleManager().send(sender, MessageKind.WARNING, "magic.commands.player_only");
             return true;
         }
 
         if (!player.hasPermission("mythicbedwars.spectator")) {
-            player.sendMessage(plugin.getLocaleManager().formatMessage(player, "magic.commands.no_permission"));
+            plugin.getLocaleManager().send(player, MessageKind.WARNING, "magic.commands.no_permission");
             return true;
         }
 
         Arena arena = BedwarsAPI.getGameAPI().getArenaByPlayer(player);
         if (arena == null || player.getGameMode() != GameMode.SPECTATOR
                 || !plugin.getSpectatorManager().canUseSpectatorFeatures(player, arena)) {
-            player.sendMessage(Component.text("You must be spectating a Bedwars game to use this command!", NamedTextColor.RED));
+            plugin.getLocaleManager().send(player, MessageKind.WARNING, "magic.commands.not_spectating");
             return true;
         }
 
@@ -59,14 +61,14 @@ public class SpectatorCommand implements CommandExecutor, TabCompleter {
     private SpectatorData spectatorData(Player player) {
         SpectatorData data = plugin.getSpectatorManager().getSpectatorData(player);
         if (data == null) {
-            player.sendMessage(Component.text("Spectator data not found!", NamedTextColor.RED));
+            plugin.getLocaleManager().send(player, MessageKind.WARNING, "magic.commands.spectator_not_found");
         }
         return data;
     }
 
     private void handleToggle(Player player, String option) {
         if (option == null) {
-            player.sendMessage(Component.text("Usage: /mbspec toggle <hud|actionbar|detailed>", NamedTextColor.RED));
+            say(player, MessageKind.WARNING, "Say what to toggle: &e/mbspec toggle <hud|actionbar|detailed>");
             return;
         }
 
@@ -88,13 +90,12 @@ public class SpectatorCommand implements CommandExecutor, TabCompleter {
                 data.setDetailedMode(!data.isDetailedMode());
                 sendToggled(player, "Detailed mode", data.isDetailedMode());
             }
-            default -> player.sendMessage(Component.text("Invalid option! Use: hud, actionbar, or detailed", NamedTextColor.RED));
+            default -> say(player, MessageKind.WARNING, "There is no such display. Use &e/mbspec toggle <hud|actionbar|detailed>");
         }
     }
 
     private void sendToggled(Player player, String feature, boolean enabled) {
-        player.sendMessage(Component.text(feature + (enabled ? " enabled!" : " disabled!"),
-                enabled ? NamedTextColor.GREEN : NamedTextColor.RED));
+        say(player, MessageKind.INFO, feature + (enabled ? " &aenabled" : " &cdisabled"));
     }
 
     private void handleTarget(Player player, Arena arena, String targetName) {
@@ -105,20 +106,20 @@ public class SpectatorCommand implements CommandExecutor, TabCompleter {
 
         if (targetName == null) {
             data.setTargetPlayer(null);
-            player.sendMessage(Component.text("Target cleared! Action bar will show nearest player.", NamedTextColor.GREEN));
+            say(player, MessageKind.INFO, "Target cleared. The action bar shows the nearest player.");
             return;
         }
 
         Player target = findArenaPlayer(player, arena, targetName);
         if (target != null) {
             data.setTargetPlayer(target);
-            player.sendMessage(Component.text("Now targeting " + target.getName() + "!", NamedTextColor.GREEN));
+            plugin.getLocaleManager().send(player, MessageKind.INFO, "magic.spectator.target_set", "player", target.getName());
         }
     }
 
     private void handleInspect(Player player, Arena arena, String targetName) {
         if (targetName == null) {
-            player.sendMessage(Component.text("Usage: /mbspec inspect <player>", NamedTextColor.RED));
+            say(player, MessageKind.WARNING, "Say whom to inspect: &e/mbspec inspect <player>");
             return;
         }
 
@@ -131,24 +132,25 @@ public class SpectatorCommand implements CommandExecutor, TabCompleter {
     private Player findArenaPlayer(Player player, Arena arena, String name) {
         Player target = Bukkit.getPlayer(name);
         if (target == null) {
-            player.sendMessage(Component.text("Player not found!", NamedTextColor.RED));
+            plugin.getLocaleManager().send(player, MessageKind.WARNING, "magic.commands.player_not_found");
             return null;
         }
         if (!arena.getPlayers().contains(target)) {
-            player.sendMessage(Component.text("Target player is not in this arena!", NamedTextColor.RED));
+            plugin.getLocaleManager().send(player, MessageKind.WARNING, "magic.commands.target_not_in_arena");
             return null;
         }
         return target;
     }
 
     private void handleTeams(Player player, Arena arena) {
-        player.sendMessage(Component.text("=== Team Overview ===", NamedTextColor.GOLD));
+        plugin.getLocaleManager().send(player, MessageKind.INFO, "magic.spectator.team_pathways");
 
         for (var team : arena.getAliveTeams()) {
             String pathway = plugin.getArenaPathwayManager().getTeamPathwayDisplay(arena, team);
             if (pathway != null) {
-                player.sendMessage(Component.text("▶ " + team.getDisplayName(), teamColor(team.getDisplayName()))
-                        .append(Component.text(" (" + pathway + ")", NamedTextColor.LIGHT_PURPLE)));
+                plugin.getLocaleManager().send(player, MessageKind.INFO, Component.empty()
+                        .append(Component.text(team.getDisplayName(), teamColor(team.getDisplayName())))
+                        .append(LocaleLoader.chat(": &e" + pathway)));
             }
         }
     }
@@ -159,31 +161,33 @@ public class SpectatorCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
-        player.sendMessage(Component.text("=== Spectator Settings ===", NamedTextColor.GOLD));
+        say(player, MessageKind.INFO, "Your spectator settings:");
         sendSetting(player, "Boss Bar HUD", data.isHudEnabled());
         sendSetting(player, "Action Bar", data.isActionBarEnabled());
         sendSetting(player, "Detailed Mode", data.isDetailedMode());
 
         if (data.getTargetPlayer() != null) {
-            player.sendMessage(Component.text("Current Target: " + data.getTargetPlayer().getName(), NamedTextColor.YELLOW));
+            say(player, MessageKind.INFO, "Current target: &e" + data.getTargetPlayer().getName());
         } else {
-            player.sendMessage(Component.text("Current Target: Auto (nearest player)", NamedTextColor.GRAY));
+            say(player, MessageKind.INFO, "Current target: automatic, the nearest player");
         }
     }
 
     private void sendSetting(Player player, String name, boolean enabled) {
-        player.sendMessage(Component.text(name + ": " + (enabled ? "Enabled" : "Disabled"),
-                enabled ? NamedTextColor.GREEN : NamedTextColor.RED));
+        say(player, MessageKind.INFO, name + ": " + (enabled ? "&aenabled" : "&cdisabled"));
     }
 
     private void sendHelpMessage(Player player) {
-        player.sendMessage(Component.text("=== MythicBedwars Spectator Commands ===", NamedTextColor.GOLD));
-        player.sendMessage(Component.text("/mbspec toggle <hud|actionbar|detailed> - Toggle display options", NamedTextColor.YELLOW));
-        player.sendMessage(Component.text("/mbspec target [player] - Set target player (or clear)", NamedTextColor.YELLOW));
-        player.sendMessage(Component.text("/mbspec teams - Show team overview", NamedTextColor.YELLOW));
-        player.sendMessage(Component.text("/mbspec inspect <player> - Inspect player's magic", NamedTextColor.YELLOW));
-        player.sendMessage(Component.text("/mbspec settings - View current settings", NamedTextColor.YELLOW));
-        player.sendMessage(Component.text("Tip: Right-click players to quickly inspect them!", NamedTextColor.AQUA));
+        say(player, MessageKind.INFO, "&e/mbspec toggle <hud|actionbar|detailed> &7- Toggle display options");
+        say(player, MessageKind.INFO, "&e/mbspec target [player] &7- Set target player (or clear)");
+        say(player, MessageKind.INFO, "&e/mbspec teams &7- Show team overview");
+        say(player, MessageKind.INFO, "&e/mbspec inspect <player> &7- Inspect player's magic");
+        say(player, MessageKind.INFO, "&e/mbspec settings &7- View current settings");
+        plugin.getLocaleManager().send(player, MessageKind.INFO, "magic.spectator.right_click_hint");
+    }
+
+    private void say(Player player, MessageKind kind, String message) {
+        plugin.getLocaleManager().send(player, kind, LocaleLoader.chat(message));
     }
 
     private NamedTextColor teamColor(String teamName) {

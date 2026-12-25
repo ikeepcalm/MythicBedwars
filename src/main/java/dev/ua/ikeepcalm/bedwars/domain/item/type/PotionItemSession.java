@@ -6,6 +6,7 @@ import de.marcely.bedwars.api.arena.Team;
 import de.marcely.bedwars.api.event.player.PlayerUseSpecialItemEvent;
 import de.marcely.bedwars.api.game.specialitem.SpecialItemUseSession;
 import dev.ua.ikeepcalm.bedwars.MythicBedwars;
+import dev.ua.ikeepcalm.bedwars.config.models.source.MessageKind;
 import dev.ua.ikeepcalm.bedwars.domain.pathway.model.PlayerMagicData;
 import dev.ua.ikeepcalm.bedwars.domain.pathway.service.PathwayManager;
 import dev.ua.ikeepcalm.coi.api.CircleOfImaginationApi;
@@ -73,8 +74,8 @@ public class PotionItemSession extends SpecialItemUseSession {
             return false;
         }
 
-        player.sendMessage(plugin.getLocaleManager().formatMessage(player, "magic.messages.advanced",
-                "pathway", String.valueOf(data.getPathway())));
+        plugin.getLocaleManager().send(player, MessageKind.FATE, "magic.messages.advanced",
+                "pathway", String.valueOf(data.getPathway()));
         return true;
     }
 
@@ -91,12 +92,12 @@ public class PotionItemSession extends SpecialItemUseSession {
 
         PathwayView primary = pathways.getFirst();
         if (sequence != primary.getSequence() - 1) {
-            player.sendMessage(plugin.getLocaleManager().formatMessage(player, "magic.messages.wrong_potion"));
+            plugin.getLocaleManager().send(player, MessageKind.WARNING, "magic.messages.wrong_potion");
             return false;
         }
 
         if (primary.getActing() != primary.getRequired()) {
-            player.sendMessage(plugin.getLocaleManager().formatMessage(player, "magic.messages.no_acting"));
+            plugin.getLocaleManager().send(player, MessageKind.WARNING, "magic.messages.no_acting");
             return false;
         }
 

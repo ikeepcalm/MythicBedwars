@@ -2,10 +2,15 @@ package dev.ua.ikeepcalm.bedwars.config;
 
 import dev.ua.ikeepcalm.bedwars.MythicBedwars;
 import dev.ua.ikeepcalm.bedwars.config.models.source.Language;
+import dev.ua.ikeepcalm.bedwars.config.models.source.MessageKind;
 import dev.ua.ikeepcalm.bedwars.util.config.LocaleBackfiller;
 import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.ShadowColor;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -19,6 +24,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @RequiredArgsConstructor
@@ -26,6 +32,12 @@ public class LocaleLoader {
 
     private static final Language DEFAULT_LANGUAGE = Language.EN;
     private static final List<String> BUNDLED_FILES = List.of("lang-en.yml", "lang-uk.yml");
+
+    private static final String LABEL = "BedWars";
+    private static final TextColor ARROW = TextColor.color(0x8B52B8);
+    private static final TextColor TEXT = TextColor.color(0xD4C0F0);
+    private static final TextColor REFUSAL = TextColor.color(0xFF8080);
+    private static final LegacyComponentSerializer CHAT = LegacyComponentSerializer.builder().character('&').hexColors().build();
 
     private final MythicBedwars plugin;
     private volatile Map<Language, FileConfiguration> locales = Map.of();
@@ -109,16 +121,43 @@ public class LocaleLoader {
         return render(getMessage(key, localeOf(recipient)), args);
     }
 
-    public List<Component> formatMessageList(String key, Object... args) {
-        return formatMessageList(key, DEFAULT_LANGUAGE, args);
+    public void send(CommandSender recipient, MessageKind kind, String key, Object... args) {
+        send(recipient, kind, chatMessage(recipient, key, args));
     }
 
-    public List<Component> formatMessageList(CommandSender recipient, String key, Object... args) {
-        return formatMessageList(key, localeOf(recipient), args);
+    public void send(CommandSender recipient, MessageKind kind, Component body) {
+        if (!(recipient instanceof Player)) {
+            recipient.sendMessage(body);
+            return;
+        }
+
+        Component line = Component.empty();
+        if (Bukkit.getPluginManager().isPluginEnabled("Nexo")) {
+            line = line.append(Component.text("<glyph:mysterria_chat_" + kind.name().toLowerCase(Locale.ROOT) + ">", NamedTextColor.WHITE)
+                    .shadowColor(ShadowColor.none())).append(Component.space());
+        }
+        recipient.sendMessage(line
+                .append(Component.text(LABEL + " ", kind.getColor()))
+                .append(Component.text("» ", ARROW))
+                .append(body.colorIfAbsent(kind == MessageKind.WARNING ? REFUSAL : TEXT)));
     }
 
-    private List<Component> formatMessageList(String key, Language language, Object... args) {
-        return getMessageList(key, language).stream().map(line -> render(line, args)).toList();
+    public Component chatMessage(CommandSender recipient, String key, Object... args) {
+        return chat(getMessage(key, localeOf(recipient)), args);
+    }
+
+    public List<Component> chatMessageList(CommandSender recipient, String key) {
+        return getMessageList(key, localeOf(recipient)).stream().map(LocaleLoader::chat).toList();
+    }
+
+    // The lang files keep the sixteen legacy colours; in chat they become the server's own palette.
+    public static Component chat(String message, Object... args) {
+        return CHAT.deserialize(substitute(message, args)
+                .replaceAll("&[78f]", "&#D4C0F0")
+                .replaceAll("&[a2]", "&#80FF80")
+                .replaceAll("&[c4]", "&#FF8080")
+                .replaceAll("&[013569bde]", "&#7EC8E3")
+                .replace("&l", ""));
     }
 
     public Language localeOf(CommandSender recipient) {

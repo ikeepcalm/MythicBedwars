@@ -1,6 +1,7 @@
 package dev.ua.ikeepcalm.bedwars.net.smp.service;
 
 import dev.ua.ikeepcalm.bedwars.MythicBedwars;
+import dev.ua.ikeepcalm.bedwars.config.models.source.MessageKind;
 import dev.ua.ikeepcalm.bedwars.net.protocol.source.ReturnOutcome;
 import dev.ua.ikeepcalm.bedwars.net.service.NetworkService;
 import lombok.RequiredArgsConstructor;
@@ -82,8 +83,8 @@ public class ReturnGreeter {
     }
 
     private void deliver(Player player, ReturnOutcome outcome) {
-        player.sendMessage(plugin.getLocaleManager().formatMessage(player,
-                "magic.event.welcome_back." + outcome.name().toLowerCase(Locale.ROOT)));
+        plugin.getLocaleManager().send(player, MessageKind.FATE,
+                "magic.event.welcome_back." + outcome.name().toLowerCase(Locale.ROOT));
     }
 
     private void clearDurable(UUID playerId, String eventId) {

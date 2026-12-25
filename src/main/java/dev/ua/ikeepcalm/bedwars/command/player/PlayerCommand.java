@@ -3,6 +3,7 @@ package dev.ua.ikeepcalm.bedwars.command.player;
 import dev.ua.ikeepcalm.bedwars.MythicBedwars;
 import dev.ua.ikeepcalm.bedwars.command.admin.EventCommand;
 import dev.ua.ikeepcalm.bedwars.command.admin.Subcommands;
+import dev.ua.ikeepcalm.bedwars.config.models.source.MessageKind;
 import dev.ua.ikeepcalm.bedwars.util.command.Completions;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.command.Command;
@@ -27,7 +28,7 @@ public class PlayerCommand implements CommandExecutor, TabCompleter {
         if (args.length == 0) {
             event.handleNext(sender);
             if (sender.hasPermission(Subcommands.JOIN_PERMISSION)) {
-                sender.sendMessage(plugin.getLocaleManager().formatMessage(sender, "magic.event.countdown.help_join"));
+                plugin.getLocaleManager().send(sender, MessageKind.INFO, "magic.event.countdown.help_join");
             }
             return true;
         }
@@ -36,8 +37,8 @@ public class PlayerCommand implements CommandExecutor, TabCompleter {
             case "next", "when" -> event.handleNext(sender);
             case "join" -> event.handleJoin(sender);
             default -> {
-                sender.sendMessage(plugin.getLocaleManager().formatMessage(sender, "magic.event.countdown.help_next"));
-                sender.sendMessage(plugin.getLocaleManager().formatMessage(sender, "magic.event.countdown.help_join"));
+                plugin.getLocaleManager().send(sender, MessageKind.INFO, "magic.event.countdown.help_next");
+                plugin.getLocaleManager().send(sender, MessageKind.INFO, "magic.event.countdown.help_join");
             }
         }
         return true;

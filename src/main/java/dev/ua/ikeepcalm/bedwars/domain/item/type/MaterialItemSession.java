@@ -6,6 +6,7 @@ import de.marcely.bedwars.api.event.player.PlayerUseSpecialItemEvent;
 import de.marcely.bedwars.api.game.specialitem.SpecialItemUseSession;
 import dev.ua.ikeepcalm.bedwars.MythicBedwars;
 import dev.ua.ikeepcalm.bedwars.config.LocaleLoader;
+import dev.ua.ikeepcalm.bedwars.config.models.source.MessageKind;
 import dev.ua.ikeepcalm.bedwars.domain.item.model.source.MaterialKind;
 import dev.ua.ikeepcalm.bedwars.domain.item.service.MaterialGrantService;
 import dev.ua.ikeepcalm.bedwars.domain.pathway.model.PlayerMagicData;
@@ -46,14 +47,14 @@ public class MaterialItemSession extends SpecialItemUseSession {
         String pathway = plugin.getArenaPathwayManager().getPlayerPathway(player);
         String refusal = refusal(arena, pathway);
         if (refusal != null) {
-            player.sendMessage(locale.formatMessage(player, "magic.shop.material." + refusal));
+            locale.send(player, MessageKind.WARNING, "magic.shop.material." + refusal);
             return false;
         }
 
         PlayerMagicData data = plugin.getArenaPathwayManager().getPlayerData(player);
         int cap = plugin.getConfigManager().getMaxMaterialPurchases();
         if (data != null && cap >= 0 && data.getMaterialPurchaseCount() >= cap) {
-            player.sendMessage(locale.formatMessage(player, "magic.shop.material.limit_reached", "limit", cap));
+            locale.send(player, MessageKind.WARNING, "magic.shop.material.limit_reached", "limit", cap);
             return false;
         }
 
@@ -63,7 +64,7 @@ public class MaterialItemSession extends SpecialItemUseSession {
             case INGREDIENT -> materials.rollIngredient(pathway, sequenceFloor);
         };
         if (granted == null) {
-            player.sendMessage(locale.formatMessage(player, "magic.shop.material.unavailable"));
+            locale.send(player, MessageKind.WARNING, "magic.shop.material.unavailable");
             return false;
         }
 
@@ -71,7 +72,7 @@ public class MaterialItemSession extends SpecialItemUseSession {
         if (data != null) {
             data.incrementMaterialPurchase();
         }
-        player.sendMessage(locale.formatMessage(player, "magic.shop.material.received." + kind.key()));
+        locale.send(player, MessageKind.REWARD, "magic.shop.material.received." + kind.key());
         player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 0.7f, 1.3f);
         return true;
     }

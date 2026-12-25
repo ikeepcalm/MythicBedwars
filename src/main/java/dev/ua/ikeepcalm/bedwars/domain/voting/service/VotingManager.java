@@ -3,6 +3,7 @@ package dev.ua.ikeepcalm.bedwars.domain.voting.service;
 import de.marcely.bedwars.api.BedwarsAPI;
 import de.marcely.bedwars.api.arena.Arena;
 import dev.ua.ikeepcalm.bedwars.MythicBedwars;
+import dev.ua.ikeepcalm.bedwars.config.models.source.MessageKind;
 import dev.ua.ikeepcalm.bedwars.domain.voting.model.VotingSession;
 import dev.ua.ikeepcalm.bedwars.domain.voting.model.source.MagicMode;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -80,7 +81,7 @@ public class VotingManager {
             for (int i = 0; i < items.size() && i < slots.length; i++) {
                 player.getInventory().setItem(slots[i], items.get(i));
             }
-            player.sendMessage(plugin.getLocaleManager().formatMessage(player, "magic.voting.instructions"));
+            plugin.getLocaleManager().send(player, MessageKind.INFO, "magic.voting.instructions");
         }, plugin.getConfigManager().getVotingItemDelay() * 20L);
     }
 
@@ -131,7 +132,7 @@ public class VotingManager {
 
         VotingSession session = arenaSessions.get(arena.getName());
         if (session == null || !session.isActive()) {
-            player.sendMessage(plugin.getLocaleManager().formatMessage(player, "magic.voting.not_active"));
+            plugin.getLocaleManager().send(player, MessageKind.WARNING, "magic.voting.not_active");
             return;
         }
         if (!session.ballot().contains(mode)) {
@@ -139,7 +140,7 @@ public class VotingManager {
         }
 
         session.castVote(player.getUniqueId(), mode);
-        player.sendMessage(plugin.getLocaleManager().formatMessage(player, "magic.voting.voted." + mode.key()));
+        plugin.getLocaleManager().send(player, MessageKind.INFO, "magic.voting.voted." + mode.key());
     }
 
     public boolean hasActiveVoting(String arenaName) {

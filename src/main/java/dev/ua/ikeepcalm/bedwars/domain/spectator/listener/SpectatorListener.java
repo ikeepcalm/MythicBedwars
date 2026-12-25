@@ -5,6 +5,7 @@ import de.marcely.bedwars.api.arena.Arena;
 import de.marcely.bedwars.api.event.player.SpectatorJoinArenaEvent;
 import de.marcely.bedwars.api.event.player.SpectatorQuitArenaEvent;
 import dev.ua.ikeepcalm.bedwars.MythicBedwars;
+import dev.ua.ikeepcalm.bedwars.config.models.source.MessageKind;
 import dev.ua.ikeepcalm.bedwars.domain.spectator.model.SpectatorData;
 import dev.ua.ikeepcalm.bedwars.domain.spectator.service.SpectatorManager;
 import lombok.RequiredArgsConstructor;
@@ -54,8 +55,8 @@ public class SpectatorListener implements Listener {
         SpectatorData data = spectators.getSpectatorData(spectator);
         if (data != null && data.isActionBarEnabled()) {
             data.setTargetPlayer(target);
-            spectator.sendMessage(plugin.getLocaleManager().formatMessage(spectator, "magic.spectator.target_set",
-                    "player", target.getName()));
+            plugin.getLocaleManager().send(spectator, MessageKind.INFO, "magic.spectator.target_set",
+                    "player", target.getName());
         }
     }
 }

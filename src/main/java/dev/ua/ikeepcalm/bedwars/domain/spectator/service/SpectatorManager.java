@@ -7,6 +7,7 @@ import de.marcely.bedwars.api.game.spectator.SpectateReason;
 import de.marcely.bedwars.api.game.spectator.Spectator;
 import dev.ua.ikeepcalm.bedwars.MythicBedwars;
 import dev.ua.ikeepcalm.bedwars.config.LocaleLoader;
+import dev.ua.ikeepcalm.bedwars.config.models.source.MessageKind;
 import dev.ua.ikeepcalm.bedwars.domain.spectator.model.SpectatorData;
 import dev.ua.ikeepcalm.coi.api.model.BeyonderView;
 import dev.ua.ikeepcalm.coi.api.model.PathwayView;
@@ -64,11 +65,10 @@ public class SpectatorManager {
 
     private void sendWelcome(Player player, Arena arena) {
         LocaleLoader locale = plugin.getLocaleManager();
-        player.sendMessage(locale.formatMessage(player, "magic.spectator.welcome"));
-        player.sendMessage(locale.formatMessage(player, "magic.spectator.commands_help"));
-        player.sendMessage(locale.formatMessage(player, "magic.spectator.right_click_hint"));
-        player.sendMessage(locale.formatMessage(player, "magic.spectator.boss_bar_hint"));
-        player.sendMessage(locale.formatMessage(player, "magic.spectator.now_spectating", "arena", arena.getName()));
+        locale.send(player, MessageKind.INFO, "magic.spectator.now_spectating", "arena", arena.getName());
+        locale.send(player, MessageKind.INFO, "magic.spectator.commands_help");
+        locale.send(player, MessageKind.INFO, "magic.spectator.right_click_hint");
+        locale.send(player, MessageKind.INFO, "magic.spectator.boss_bar_hint");
         showTeamPathways(player, arena);
     }
 
@@ -80,13 +80,12 @@ public class SpectatorManager {
                 continue;
             }
             if (!headerSent) {
-                player.sendMessage(plugin.getLocaleManager().formatMessage(player, "magic.spectator.team_pathways"));
+                plugin.getLocaleManager().send(player, MessageKind.INFO, "magic.spectator.team_pathways");
                 headerSent = true;
             }
-            player.sendMessage(Component.text("• ", NamedTextColor.GRAY)
+            plugin.getLocaleManager().send(player, MessageKind.INFO, Component.empty()
                     .append(Component.text(team.getDisplayName(player), teamColor(team)))
-                    .append(Component.text(": ", NamedTextColor.GRAY))
-                    .append(Component.text(pathway, NamedTextColor.LIGHT_PURPLE)));
+                    .append(LocaleLoader.chat(": &e" + pathway)));
         }
     }
 
@@ -200,25 +199,25 @@ public class SpectatorManager {
         Team team = arena.getPlayerTeam(target);
         String pathway = plugin.getArenaPathwayManager().getPlayerPathway(target);
 
-        spectator.sendMessage(locale.formatMessage(spectator, "magic.spectator.player_status", "player", target.getName()));
-        spectator.sendMessage(locale.formatMessage(spectator, "magic.spectator.team").append(Component.space())
+        locale.send(spectator, MessageKind.INFO, "magic.spectator.player_status", "player", target.getName());
+        locale.send(spectator, MessageKind.INFO, locale.chatMessage(spectator, "magic.spectator.team").append(Component.space())
                 .append(team != null
                         ? Component.text(team.getDisplayName(spectator), teamColor(team))
-                        : Component.text("None", NamedTextColor.WHITE)));
-        spectator.sendMessage(locale.formatMessage(spectator, "magic.spectator.pathway").append(Component.space())
-                .append(Component.text(pathway != null ? pathway : "Unknown", NamedTextColor.LIGHT_PURPLE)));
+                        : Component.text("None")));
+        locale.send(spectator, MessageKind.INFO, locale.chatMessage(spectator, "magic.spectator.pathway")
+                .append(LocaleLoader.chat(" &e" + (pathway != null ? pathway : "Unknown"))));
 
         PathwayView primary = primaryPathway(target);
         if (primary == null) {
-            spectator.sendMessage(locale.formatMessage(spectator, "magic.spectator.no_magic_data"));
+            locale.send(spectator, MessageKind.WARNING, "magic.spectator.no_magic_data");
             return;
         }
 
         int sequence = primary.getSequence();
         double actingPercent = actingPercent(primary);
-        spectator.sendMessage(locale.formatMessage(spectator, "magic.spectator.current_sequence").append(Component.space())
+        locale.send(spectator, MessageKind.INFO, locale.chatMessage(spectator, "magic.spectator.current_sequence").append(Component.space())
                 .append(Component.text(String.valueOf(sequence), sequenceColor(sequence))));
-        spectator.sendMessage(locale.formatMessage(spectator, "magic.spectator.acting").append(Component.space())
+        locale.send(spectator, MessageKind.INFO, locale.chatMessage(spectator, "magic.spectator.acting").append(Component.space())
                 .append(Component.text(primary.getActing() + "/" + primary.getRequired(), NamedTextColor.GREEN))
                 .append(Component.text(" (" + String.format("%.1f%%", actingPercent) + ")", actingColor(actingPercent))));
     }

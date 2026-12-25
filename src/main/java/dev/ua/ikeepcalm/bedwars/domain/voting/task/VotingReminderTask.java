@@ -3,6 +3,7 @@ package dev.ua.ikeepcalm.bedwars.domain.voting.task;
 import de.marcely.bedwars.api.arena.Arena;
 import dev.ua.ikeepcalm.bedwars.MythicBedwars;
 import dev.ua.ikeepcalm.bedwars.config.LocaleLoader;
+import dev.ua.ikeepcalm.bedwars.config.models.source.MessageKind;
 import dev.ua.ikeepcalm.bedwars.domain.voting.model.VotingSession;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Sound;
@@ -59,7 +60,7 @@ public class VotingReminderTask extends BukkitRunnable {
                     locale.formatMessage(player, "magic.voting.reminder_subtitle"),
                     TITLE_TIMES));
         } else {
-            player.sendMessage(locale.formatMessage(player, "magic.voting.reminder_message"));
+            locale.send(player, MessageKind.INFO, "magic.voting.reminder_message");
         }
         player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.5f, 1.0f);
     }

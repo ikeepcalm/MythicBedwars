@@ -4,6 +4,7 @@ import de.marcely.bedwars.api.BedwarsAPI;
 import de.marcely.bedwars.api.arena.Arena;
 import dev.ua.ikeepcalm.bedwars.MythicBedwars;
 import dev.ua.ikeepcalm.bedwars.config.ConfigLoader;
+import dev.ua.ikeepcalm.bedwars.config.models.source.MessageKind;
 import dev.ua.ikeepcalm.bedwars.util.command.Completions;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -94,8 +95,8 @@ public class MinigameSubcommands {
         String arenaName = args[0];
         boolean enable = "enable".equalsIgnoreCase(args[1]);
         plugin.getConfigManager().setArenaEnabled(arenaName, enable);
-        sender.sendMessage(plugin.getLocaleManager().formatMessage(sender,
-                enable ? "magic.commands.arena_enabled" : "magic.commands.arena_disabled", "arena", arenaName));
+        plugin.getLocaleManager().send(sender, MessageKind.INFO,
+                enable ? "magic.commands.arena_enabled" : "magic.commands.arena_disabled", "arena", arenaName);
     }
 
     private void handleBalanceCommand(CommandSender sender, String[] args) {
@@ -104,15 +105,15 @@ public class MinigameSubcommands {
         if (args.length == 0) {
             boolean current = config.isPathwayBalancingEnabled();
             config.setPathwayBalancingEnabled(!current);
-            sender.sendMessage(plugin.getLocaleManager().formatMessage(sender,
-                    current ? "magic.commands.balance_disabled" : "magic.commands.balance_enabled"));
+            plugin.getLocaleManager().send(sender, MessageKind.INFO,
+                    current ? "magic.commands.balance_disabled" : "magic.commands.balance_enabled");
             return;
         }
 
         switch (args[0].toLowerCase(Locale.ROOT)) {
             case "report" -> {
                 plugin.getPathwayBalancer().printBalanceReport();
-                sender.sendMessage(plugin.getLocaleManager().formatMessage(sender, "magic.commands.balance_report_printed"));
+                plugin.getLocaleManager().send(sender, MessageKind.INFO, "magic.commands.balance_report_printed");
             }
             case "info" -> {
                 boolean enabled = config.isPathwayBalancingEnabled();
@@ -153,6 +154,6 @@ public class MinigameSubcommands {
         String key = enable
                 ? (changed ? "magic.commands.pathway_enabled" : "magic.commands.pathway_already_enabled")
                 : (changed ? "magic.commands.pathway_disabled" : "magic.commands.pathway_already_disabled");
-        sender.sendMessage(plugin.getLocaleManager().formatMessage(sender, key, "pathway", pathway));
+        plugin.getLocaleManager().send(sender, MessageKind.INFO, key, "pathway", pathway);
     }
 }

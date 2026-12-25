@@ -1,6 +1,7 @@
 package dev.ua.ikeepcalm.bedwars.net.smp.service;
 
 import dev.ua.ikeepcalm.bedwars.MythicBedwars;
+import dev.ua.ikeepcalm.bedwars.config.models.source.MessageKind;
 import dev.ua.ikeepcalm.bedwars.config.models.source.NetworkRole;
 import dev.ua.ikeepcalm.bedwars.net.event.model.EventRecord;
 import dev.ua.ikeepcalm.bedwars.net.event.service.EventStore;
@@ -96,7 +97,7 @@ public class RecruitmentManager implements EventParticipant {
         }
 
         if (currentState == EventState.ANNOUNCED) {
-            announcer.broadcast(reason.localeKey());
+            announcer.broadcast(MessageKind.WARNING, reason.localeKey());
         }
         clearLocal();
     }
@@ -450,7 +451,7 @@ public class RecruitmentManager implements EventParticipant {
         store.startCooldown(plugin.getConfigManager().getEventCooldownMinutes() * 30);
 
         Bukkit.getScheduler().runTask(plugin, () -> {
-            announcer.broadcast("magic.event.cancelled.not_enough", "count", count, "min", minPlayers);
+            announcer.broadcast(MessageKind.WARNING, "magic.event.cancelled.not_enough", "count", count, "min", minPlayers);
             clearLocal();
         });
     }
@@ -472,7 +473,7 @@ public class RecruitmentManager implements EventParticipant {
     public void join(Player player) {
         String eventId = currentEventId;
         if (eventId == null || currentState != EventState.ANNOUNCED) {
-            player.sendMessage(plugin.getLocaleManager().formatMessage(player, "magic.event.signup.closed"));
+            plugin.getLocaleManager().send(player, MessageKind.WARNING, "magic.event.signup.closed");
             return;
         }
 
@@ -509,13 +510,13 @@ public class RecruitmentManager implements EventParticipant {
         } else {
             key = "magic.event.signup.error";
         }
-        player.sendMessage(plugin.getLocaleManager().formatMessage(player, key));
+        plugin.getLocaleManager().send(player, MessageKind.WARNING, key);
     }
 
     private void confirmSignup(Player player, String eventId, int position) {
         lastKnownCount = position;
-        player.sendMessage(plugin.getLocaleManager().formatMessage(player,
-                "magic.event.signup.confirmed", "count", position, "max", cap));
+        plugin.getLocaleManager().send(player, MessageKind.FATE,
+                "magic.event.signup.confirmed", "count", position, "max", cap);
         announcer.announceSignup(player.getName(), position, cap);
 
         if (position >= cap) {
@@ -568,8 +569,8 @@ public class RecruitmentManager implements EventParticipant {
         for (UUID playerId : roster) {
             Player player = Bukkit.getPlayer(playerId);
             if (player != null) {
-                player.sendMessage(plugin.getLocaleManager().formatMessage(player,
-                        "magic.event.signup.transferring", "server", target));
+                plugin.getLocaleManager().send(player, MessageKind.FATE,
+                        "magic.event.signup.transferring", "server", target);
             }
         }
 
@@ -626,7 +627,7 @@ public class RecruitmentManager implements EventParticipant {
         journal.recordStarted(envelope.getEventId());
 
         if (started != null) {
-            announcer.broadcast("magic.event.started", "count", started.getPlayerCount());
+            announcer.broadcast(MessageKind.FATE, "magic.event.started", "count", started.getPlayerCount());
             plugin.log("Event {} is under way on {} with {} player(s).",
                     envelope.getEventId(), started.getArenaName(), started.getPlayerCount());
         }

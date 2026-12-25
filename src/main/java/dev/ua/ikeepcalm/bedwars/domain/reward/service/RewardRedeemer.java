@@ -1,6 +1,7 @@
 package dev.ua.ikeepcalm.bedwars.domain.reward.service;
 
 import dev.ua.ikeepcalm.bedwars.MythicBedwars;
+import dev.ua.ikeepcalm.bedwars.config.models.source.MessageKind;
 import dev.ua.ikeepcalm.bedwars.domain.reward.model.CoiCapabilities;
 import dev.ua.ikeepcalm.bedwars.domain.reward.model.RewardBundle;
 import dev.ua.ikeepcalm.bedwars.domain.reward.model.RewardGrant;
@@ -163,7 +164,7 @@ public class RewardRedeemer {
 
         if (!beyonder && !config.substituteForNonBeyonders()) {
             giveBack.add(bundle);
-            player.sendMessage(message(player, "magic.redeem.held_until_awakened"));
+            plugin.getLocaleManager().send(player, MessageKind.WARNING, "magic.redeem.held_until_awakened");
             return;
         }
 
@@ -189,20 +190,18 @@ public class RewardRedeemer {
     }
 
     private void sendSummary(Player player, RewardBundle bundle, Redemption redemption) {
-        player.sendMessage(message(player, "magic.redeem.header"));
-        player.sendMessage(message(player, "magic.redeem.context",
+        plugin.getLocaleManager().send(player, MessageKind.REWARD, "magic.redeem.received",
                 "pathway", bundle.getEventPathway() == null ? "?" : bundle.getEventPathway(),
                 "result", plugin.getLocaleManager().getMessage(player,
                         bundle.isWon() ? "magic.redeem.result_victory" : "magic.redeem.result_participation"),
-                "ago", describeAge(bundle.getEarnedAtEpochMs())));
+                "ago", describeAge(bundle.getEarnedAtEpochMs()));
 
         if (!redemption.isBeyonder()) {
-            player.sendMessage(message(player, "magic.redeem.not_beyonder"));
+            plugin.getLocaleManager().send(player, MessageKind.REWARD, "magic.redeem.not_beyonder");
         }
 
-        redemption.summary.forEach(player::sendMessage);
+        redemption.summary.forEach(line -> plugin.getLocaleManager().send(player, MessageKind.REWARD, line));
         giveItems(player, bundle, redemption.items, redemption.itemGrants);
-        player.sendMessage(message(player, "magic.redeem.footer"));
     }
 
     private void applyGrant(Redemption r, RewardGrant grant) {
@@ -405,9 +404,9 @@ public class RewardRedeemer {
             ItemStack rejected = leftovers.get(i);
             if (rejected == null) {
                 RewardGrant grant = itemGrants.get(i);
-                player.sendMessage(message(player,
+                plugin.getLocaleManager().send(player, MessageKind.REWARD,
                         grant.isEpic() ? "magic.redeem.item_given_epic" : "magic.redeem.item_given",
-                        "amount", items.get(i).getAmount(), "item", describeItem(items.get(i))));
+                        "amount", items.get(i).getAmount(), "item", describeItem(items.get(i)));
             } else if (rejected.getAmount() >= items.get(i).getAmount()) {
                 unplaced.add(itemGrants.get(i));
                 unplacedStacks.add(rejected);
@@ -429,14 +428,14 @@ public class RewardRedeemer {
                     bundle.getPlayerId(), bundle.getPlayerName(), bundle.getEventPathway(), bundle.isWon(),
                     bundle.getEarnedAtEpochMs(), List.copyOf(unplaced));
             plugin.offMainThread(() -> queue.returnToQueue(overflow));
-            player.sendMessage(message(player, "magic.redeem.item_requeued", "count", unplaced.size()));
+            plugin.getLocaleManager().send(player, MessageKind.WARNING, "magic.redeem.item_requeued", "count", unplaced.size());
         } else if (!unplacedStacks.isEmpty()) {
             unplacedStacks.forEach(stack -> player.getWorld().dropItem(player.getLocation(), stack));
-            player.sendMessage(message(player, "magic.redeem.item_dropped", "count", unplacedStacks.size()));
+            plugin.getLocaleManager().send(player, MessageKind.WARNING, "magic.redeem.item_dropped", "count", unplacedStacks.size());
         }
 
         if (!partial.isEmpty()) {
-            player.sendMessage(message(player, "magic.redeem.item_dropped", "count", partial.size()));
+            plugin.getLocaleManager().send(player, MessageKind.WARNING, "magic.redeem.item_dropped", "count", partial.size());
         }
     }
 
@@ -458,7 +457,7 @@ public class RewardRedeemer {
     }
 
     private Component message(Player player, String key, Object... args) {
-        return plugin.getLocaleManager().formatMessage(player, key, args);
+        return plugin.getLocaleManager().chatMessage(player, key, args);
     }
 
     @RequiredArgsConstructor

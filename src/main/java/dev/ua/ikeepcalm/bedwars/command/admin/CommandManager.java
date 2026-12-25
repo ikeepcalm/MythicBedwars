@@ -1,6 +1,7 @@
 package dev.ua.ikeepcalm.bedwars.command.admin;
 
 import dev.ua.ikeepcalm.bedwars.MythicBedwars;
+import dev.ua.ikeepcalm.bedwars.config.models.source.MessageKind;
 import dev.ua.ikeepcalm.bedwars.util.command.Completions;
 import lombok.Getter;
 import lombok.Setter;
@@ -39,7 +40,7 @@ public class CommandManager implements CommandExecutor, TabCompleter {
         }
 
         if (!sender.hasPermission(Subcommands.ADMIN_PERMISSION)) {
-            sender.sendMessage(plugin.getLocaleManager().formatMessage(sender, "magic.commands.no_permission"));
+            plugin.getLocaleManager().send(sender, MessageKind.WARNING, "magic.commands.no_permission");
             return true;
         }
 
@@ -50,7 +51,7 @@ public class CommandManager implements CommandExecutor, TabCompleter {
                 if (!Subcommands.isMinigameOnly(subcommand)) {
                     sendHelpMessage(sender);
                 } else if (minigameSubcommands == null) {
-                    sender.sendMessage(plugin.getLocaleManager().formatMessage(sender, "magic.commands.minigame_only"));
+                    plugin.getLocaleManager().send(sender, MessageKind.WARNING, "magic.commands.minigame_only");
                 } else {
                     minigameSubcommands.dispatch(sender, args);
                 }
@@ -61,19 +62,19 @@ public class CommandManager implements CommandExecutor, TabCompleter {
 
     private void handleToggle(CommandSender sender) {
         boolean enabled = plugin.getConfigManager().toggleGlobalEnabled();
-        sender.sendMessage(plugin.getLocaleManager().formatMessage(sender,
-                enabled ? "magic.commands.global_enabled" : "magic.commands.global_disabled"));
+        plugin.getLocaleManager().send(sender, MessageKind.INFO,
+                enabled ? "magic.commands.global_enabled" : "magic.commands.global_disabled");
     }
 
     private void handleReload(CommandSender sender) {
         List<String> rearmed = plugin.reload();
 
-        sender.sendMessage(plugin.getLocaleManager().formatMessage(sender, "magic.commands.config_reloaded"));
+        plugin.getLocaleManager().send(sender, MessageKind.INFO, "magic.commands.config_reloaded");
         if (!rearmed.isEmpty()) {
-            sender.sendMessage(plugin.getLocaleManager().formatMessage(sender,
-                    "magic.commands.tasks_rearmed", "tasks", String.join(", ", rearmed)));
+            plugin.getLocaleManager().send(sender, MessageKind.INFO,
+                    "magic.commands.tasks_rearmed", "tasks", String.join(", ", rearmed));
         }
-        sender.sendMessage(plugin.getLocaleManager().formatMessage(sender, "magic.commands.reload_restart_only"));
+        plugin.getLocaleManager().send(sender, MessageKind.INFO, "magic.commands.reload_restart_only");
     }
 
     private void sendHelpMessage(CommandSender sender) {

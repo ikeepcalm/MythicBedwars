@@ -7,6 +7,7 @@ import de.marcely.bedwars.api.arena.ArenaStatus;
 import de.marcely.bedwars.api.arena.KickReason;
 import de.marcely.bedwars.api.arena.Team;
 import dev.ua.ikeepcalm.bedwars.MythicBedwars;
+import dev.ua.ikeepcalm.bedwars.config.models.source.MessageKind;
 import dev.ua.ikeepcalm.bedwars.config.models.source.NetworkRole;
 import dev.ua.ikeepcalm.bedwars.domain.voting.model.source.MagicMode;
 import dev.ua.ikeepcalm.bedwars.net.event.model.EventRecord;
@@ -373,7 +374,7 @@ public class EventOrchestrator implements EventParticipant {
         if (arena == null || !forceJoin(player, arena)) {
             plugin.log("Could not seat arriving player {} for event {}; sending them back.",
                     player.getName(), reservation.getEventId());
-            player.sendMessage(plugin.getLocaleManager().formatMessage(player, "magic.event.seat_lost"));
+            plugin.getLocaleManager().send(player, MessageKind.WARNING, "magic.event.seat_lost");
             plugin.getReturnService().returnNow(player, reservation, ReturnOutcome.NO_SHOW);
             return true;
         }
@@ -398,8 +399,8 @@ public class EventOrchestrator implements EventParticipant {
 
         int arrived = reservation.getArrived().size();
         int expected = reservation.getRoster().size();
-        player.sendMessage(plugin.getLocaleManager().formatMessage(player, "magic.event.arena_welcome",
-                "arrived", arrived, "expected", expected));
+        plugin.getLocaleManager().send(player, MessageKind.FATE, "magic.event.arena_welcome",
+                "arrived", arrived, "expected", expected);
         network.getBus().send(NetworkRole.SMP, MessageType.PLAYER_ARRIVED, eventId, reservation.getSmpServerId(),
                 new PlayerArrivedPayload(playerId, arrived, expected));
     }
@@ -467,8 +468,8 @@ public class EventOrchestrator implements EventParticipant {
         Arena arena = arenaOf(reservation);
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (arena == null || !arena.getPlayers().contains(player)) {
-                player.sendMessage(plugin.getLocaleManager().formatMessage(player, "magic.event.local_fill_open",
-                        "arena", reservation.getArenaName(), "slots", spare, "seconds", seconds));
+                plugin.getLocaleManager().send(player, MessageKind.FATE, "magic.event.local_fill_open",
+                        "arena", reservation.getArenaName(), "slots", spare, "seconds", seconds);
             }
         }
     }
@@ -619,7 +620,7 @@ public class EventOrchestrator implements EventParticipant {
             List<UUID> travelling = new ArrayList<>();
             for (Player player : present) {
                 arena.kickPlayer(player, KickReason.PLUGIN_STOP);
-                player.sendMessage(plugin.getLocaleManager().formatMessage(player, reason.localeKey()));
+                plugin.getLocaleManager().send(player, MessageKind.WARNING, reason.localeKey());
                 if (reservation.getRoster().contains(player.getUniqueId())) {
                     travelling.add(player.getUniqueId());
                 }

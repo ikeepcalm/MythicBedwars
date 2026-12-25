@@ -5,6 +5,7 @@ import de.marcely.bedwars.api.arena.Arena;
 import de.marcely.bedwars.api.arena.ArenaStatus;
 import de.marcely.bedwars.api.arena.Team;
 import dev.ua.ikeepcalm.bedwars.MythicBedwars;
+import dev.ua.ikeepcalm.bedwars.config.models.source.MessageKind;
 import dev.ua.ikeepcalm.bedwars.domain.pathway.model.PlayerMagicData;
 import dev.ua.ikeepcalm.coi.api.CircleOfImaginationApi;
 import dev.ua.ikeepcalm.coi.api.model.BeyonderView;
@@ -78,8 +79,8 @@ public class ActingProgressionTask extends BukkitRunnable {
         Team playerTeam = arena.getPlayerTeam(player);
         for (Player member : arena.getPlayers()) {
             if (playerTeam == null || playerTeam.equals(arena.getPlayerTeam(member))) {
-                member.sendMessage(plugin.getLocaleManager().formatMessage(member, "magic.messages.sequence_advanced",
-                        "player", player.getName(), "sequence", newSequence, "pathway", pathway));
+                plugin.getLocaleManager().send(member, MessageKind.FATE, "magic.messages.sequence_advanced",
+                        "player", player.getName(), "sequence", newSequence, "pathway", pathway);
             }
         }
         player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1.2f);

@@ -2,11 +2,10 @@ package dev.ua.ikeepcalm.bedwars.domain.voting.model;
 
 import de.marcely.bedwars.api.arena.Arena;
 import dev.ua.ikeepcalm.bedwars.MythicBedwars;
+import dev.ua.ikeepcalm.bedwars.config.models.source.MessageKind;
 import dev.ua.ikeepcalm.bedwars.domain.voting.model.source.MagicMode;
 import dev.ua.ikeepcalm.bedwars.domain.voting.task.VotingReminderTask;
 import lombok.Getter;
-import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.entity.Player;
 
 import java.util.List;
@@ -43,15 +42,14 @@ public class VotingSession {
             reminderTask.runTaskTimer(plugin, period, period);
         }
 
-        broadcast("magic.voting.started", NamedTextColor.YELLOW);
-        broadcast("magic.voting.instructions", NamedTextColor.GRAY);
+        broadcast("magic.voting.started");
     }
 
     public void castVote(UUID playerId, MagicMode mode) {
         if (!active) return;
 
         votes.put(playerId, mode);
-        broadcast("magic.voting.status", NamedTextColor.AQUA,
+        broadcast("magic.voting.status",
                 "team", countVotes(MagicMode.TEAM),
                 "individual", countVotes(MagicMode.INDIVIDUAL),
                 "off", countVotes(MagicMode.OFF),
@@ -89,21 +87,21 @@ public class VotingSession {
 
         result = tally();
         announceResult();
-        broadcast("magic.voting.final_result", NamedTextColor.GOLD,
+        broadcast("magic.voting.tally",
                 "team", countVotes(MagicMode.TEAM),
                 "individual", countVotes(MagicMode.INDIVIDUAL),
-                "off", countVotes(MagicMode.OFF));
-        broadcast("magic.voting.participation", NamedTextColor.AQUA, "voted", totalVotes, "total", totalPlayers);
+                "off", countVotes(MagicMode.OFF),
+                "voted", totalVotes, "total", totalPlayers);
     }
 
     private void settleLowTurnout(int totalVotes, int totalPlayers) {
         MagicMode fallback = plugin.getConfigManager().getDefaultMagicMode();
         if (fallback.isMagicEnabled()) {
             result = rollMagicMode();
-            broadcast("magic.voting.low_turnout", NamedTextColor.YELLOW, "voted", totalVotes, "total", totalPlayers);
+            broadcast("magic.voting.low_turnout", "voted", totalVotes, "total", totalPlayers);
         } else {
             result = fallback;
-            broadcast("magic.voting.no_votes_at_all", NamedTextColor.YELLOW);
+            broadcast("magic.voting.no_votes_at_all");
         }
         announceResult();
     }
@@ -129,12 +127,12 @@ public class VotingSession {
     }
 
     private void announceResult() {
-        broadcast("magic.voting.result." + result.key(), result.getColor());
+        broadcast("magic.voting.result." + result.key());
     }
 
-    private void broadcast(String key, TextColor color, Object... args) {
+    private void broadcast(String key, Object... args) {
         for (Player player : arena.getPlayers()) {
-            player.sendMessage(plugin.getLocaleManager().formatMessage(player, key, args).color(color));
+            plugin.getLocaleManager().send(player, MessageKind.INFO, key, args);
         }
     }
 
