@@ -1,7 +1,9 @@
 package dev.ua.ikeepcalm.bedwars.domain.stats.service;
 
+import com.djrapitops.plan.capability.CapabilityService;
 import com.djrapitops.plan.extension.CallEvents;
 import com.djrapitops.plan.extension.DataExtension;
+import com.djrapitops.plan.extension.ExtensionService;
 import com.djrapitops.plan.extension.FormatType;
 import com.djrapitops.plan.extension.annotation.NumberProvider;
 import com.djrapitops.plan.extension.annotation.PluginInfo;
@@ -21,6 +23,19 @@ import java.util.Map;
 public class PlanDataExtension implements DataExtension {
 
     private final StatisticsManager statisticsManager;
+
+    public static void register(StatisticsManager statisticsManager) {
+        CapabilityService capabilities = CapabilityService.getInstance();
+        if (!capabilities.hasCapability("DATA_EXTENSION_VALUES")) {
+            return;
+        }
+        ExtensionService.getInstance().register(new PlanDataExtension(statisticsManager));
+        capabilities.registerEnableListener(enabled -> {
+            if (enabled) {
+                ExtensionService.getInstance().register(new PlanDataExtension(statisticsManager));
+            }
+        });
+    }
 
     @Override
     public CallEvents[] callExtensionMethodsOn() {

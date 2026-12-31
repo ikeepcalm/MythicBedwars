@@ -2,7 +2,6 @@ package dev.ua.ikeepcalm.bedwars.domain.reward.service;
 
 import dev.ua.ikeepcalm.bedwars.MythicBedwars;
 import dev.ua.ikeepcalm.bedwars.config.models.source.MessageKind;
-import dev.ua.ikeepcalm.bedwars.domain.reward.model.CoiCapabilities;
 import dev.ua.ikeepcalm.bedwars.domain.reward.model.RewardBundle;
 import dev.ua.ikeepcalm.bedwars.domain.reward.model.RewardGrant;
 import dev.ua.ikeepcalm.bedwars.domain.reward.model.source.ClaimOutcome;
@@ -32,6 +31,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class RewardRedeemer {
 
+    private static final String REWARD_SOURCE = "bedwars:event-reward";
+    private static final String SPEED_BOOST_KEY = "mythicbedwars:event-reward";
     private static final Comparator<RewardGrant> APPLY_ORDER =
             Comparator.comparingInt(grant -> grant.getKind().getApplyOrder());
 
@@ -169,7 +170,7 @@ public class RewardRedeemer {
         }
 
         int needed = beyonder ? api.progression().actingRequiredForNext(player.getUniqueId(), pathway).orElse(0) : 0;
-        Redemption redemption = new Redemption(api, plugin.getCoiCapabilities(), player, pathway, needed, bundle.getEventId());
+        Redemption redemption = new Redemption(api, player, pathway, needed, bundle.getEventId());
 
         List<RewardGrant> ordered = new ArrayList<>(bundle.getGrants());
         ordered.sort(APPLY_ORDER);
@@ -216,13 +217,7 @@ public class RewardRedeemer {
 
         switch (grant.getKind()) {
             case ACTING_PERCENT -> applyActing(r, grant.getAmount());
-            case COOLDOWN_CREDIT -> {
-                if (r.capabilities.isCooldownCredit()) {
-                    applyCooldown(r, grant);
-                } else {
-                    applyActing(r, cooldownFallbackPercent(grant));
-                }
-            }
+            case COOLDOWN_CREDIT -> applyCooldown(r, grant);
             case ACTING_SPEED -> applySpeed(r, grant);
             case ACTING_ITEM_MULT -> applyItemMultiplier(r, grant);
         }
@@ -242,7 +237,7 @@ public class RewardRedeemer {
         ActingGrantResult result = r.api.acting().grant(ActingGrantRequest.builder()
                 .player(player.getUniqueId())
                 .pathway(r.pathway)
-                .sourceId(CoiCapabilities.REWARD_SOURCE)
+                .sourceId(REWARD_SOURCE)
                 .unit(ActingGrantRequest.Unit.PERCENT)
                 .amount(percentOfBar)
                 .receiptKey(r.nextReceipt())
@@ -287,12 +282,12 @@ public class RewardRedeemer {
     }
 
     private void applySpeed(Redemption r, RewardGrant grant) {
-        if (r.api.acting().speedBoost(r.player.getUniqueId(), CoiCapabilities.SPEED_BOOST_KEY) >= grant.getAmount()) {
+        if (r.api.acting().speedBoost(r.player.getUniqueId(), SPEED_BOOST_KEY) >= grant.getAmount()) {
             r.summary.add(message(r.player, "magic.redeem.buff_kept"));
             return;
         }
 
-        r.api.acting().setSpeedBoost(r.player.getUniqueId(), CoiCapabilities.SPEED_BOOST_KEY, grant.getAmount(), grant.getIntArg() * 1000L);
+        r.api.acting().setSpeedBoost(r.player.getUniqueId(), SPEED_BOOST_KEY, grant.getAmount(), grant.getIntArg() * 1000L);
         r.summary.add(message(r.player, "magic.redeem.speed_applied",
                 "percent", Math.round(grant.getAmount() * 100),
                 "duration", formatDuration(grant.getIntArg())));
@@ -463,7 +458,6 @@ public class RewardRedeemer {
     @RequiredArgsConstructor
     private static class Redemption {
         private final CircleOfImaginationApi api;
-        private final CoiCapabilities capabilities;
         private final Player player;
         private final String pathway;
         private final int needed;

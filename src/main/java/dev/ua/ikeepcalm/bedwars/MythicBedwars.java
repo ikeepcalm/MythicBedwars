@@ -1,5 +1,6 @@
 package dev.ua.ikeepcalm.bedwars;
 
+import de.marcely.bedwars.api.BedwarsAPI;
 import dev.ua.ikeepcalm.bedwars.command.admin.CommandManager;
 import dev.ua.ikeepcalm.bedwars.command.admin.MinigameSubcommands;
 import dev.ua.ikeepcalm.bedwars.command.admin.UnavailableCommand;
@@ -19,7 +20,6 @@ import dev.ua.ikeepcalm.bedwars.domain.pathway.service.PathwayBalancer;
 import dev.ua.ikeepcalm.bedwars.domain.pathway.service.PathwayManager;
 import dev.ua.ikeepcalm.bedwars.domain.pathway.task.ActingProgressionTask;
 import dev.ua.ikeepcalm.bedwars.domain.pathway.task.PathwayVerificationTask;
-import dev.ua.ikeepcalm.bedwars.domain.reward.model.CoiCapabilities;
 import dev.ua.ikeepcalm.bedwars.domain.reward.service.RewardConfig;
 import dev.ua.ikeepcalm.bedwars.domain.reward.service.RewardQueue;
 import dev.ua.ikeepcalm.bedwars.domain.reward.service.RewardRedeemer;
@@ -29,6 +29,7 @@ import dev.ua.ikeepcalm.bedwars.domain.spectator.service.SpectatorManager;
 import dev.ua.ikeepcalm.bedwars.domain.stats.listener.DamageListener;
 import dev.ua.ikeepcalm.bedwars.domain.stats.model.PathwayStats;
 import dev.ua.ikeepcalm.bedwars.domain.stats.service.DatabaseMigration;
+import dev.ua.ikeepcalm.bedwars.domain.stats.service.PlanDataExtension;
 import dev.ua.ikeepcalm.bedwars.domain.stats.service.SQLiteDatabase;
 import dev.ua.ikeepcalm.bedwars.domain.stats.service.StatisticsManager;
 import dev.ua.ikeepcalm.bedwars.domain.voting.listener.VotingListener;
@@ -64,7 +65,6 @@ import org.bukkit.scheduler.BukkitTask;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.function.Consumer;
 
 public class MythicBedwars extends JavaPlugin {
 
@@ -102,12 +102,9 @@ public class MythicBedwars extends JavaPlugin {
     private EventReaperTask eventReaperTask;
     private EventSyncTask eventSyncTask;
     private EventStore eventStore;
-    private boolean planEnableListenerRegistered;
 
     @Getter
     private CircleOfImaginationApi circleOfImaginationApi;
-    @Getter
-    private CoiCapabilities coiCapabilities;
     @Getter
     private NetworkService networkService;
     @Getter
@@ -182,11 +179,6 @@ public class MythicBedwars extends JavaPlugin {
 
     private void loadRewards() {
         rewardConfig.load();
-        coiCapabilities = CoiCapabilities.probe(circleOfImaginationApi);
-        if (coiCapabilities.isDegraded()) {
-            log("Running against an older CircleOfImagination ({}) - event rewards will be substituted where unsupported.",
-                    coiCapabilities.describe());
-        }
     }
 
     private boolean enableMinigameRole() {
@@ -234,12 +226,8 @@ public class MythicBedwars extends JavaPlugin {
             return false;
         }
 
-        try {
-            Class<?> apiClass = Class.forName("de.marcely.bedwars.api.BedwarsAPI");
-            if ((int) apiClass.getMethod("getAPIVersion").invoke(null) >= 205) {
-                return true;
-            }
-        } catch (ReflectiveOperationException ignored) {
+        if (BedwarsAPI.getAPIVersion() >= 205) {
+            return true;
         }
         log("This MBedwars version is not supported. Install at least v5.5.5.");
         return false;
@@ -423,40 +411,7 @@ public class MythicBedwars extends JavaPlugin {
             return;
         }
 
-        try {
-            Class<?> capabilityService = Class.forName("com.djrapitops.plan.capability.CapabilityService");
-            Object capabilities = capabilityService.getMethod("getInstance").invoke(null);
-            if (!(boolean) capabilityService.getMethod("hasCapability", String.class).invoke(capabilities, "DATA_EXTENSION_VALUES")) {
-                return;
-            }
-
-            registerPlanExtension();
-            if (!planEnableListenerRegistered) {
-                planEnableListenerRegistered = true;
-                Consumer<Boolean> onPlanEnable = enabled -> {
-                    if (enabled) {
-                        registerPlanExtension();
-                    }
-                };
-                capabilityService.getMethod("registerEnableListener", Consumer.class).invoke(capabilities, onPlanEnable);
-            }
-        } catch (ReflectiveOperationException | LinkageError exception) {
-            log("Could not register Plan statistics: {}", exception.getMessage());
-        }
-    }
-
-    private void registerPlanExtension() {
-        try {
-            Class<?> extensionService = Class.forName("com.djrapitops.plan.extension.ExtensionService");
-            Object extensions = extensionService.getMethod("getInstance").invoke(null);
-            Object extension = Class.forName("dev.ua.ikeepcalm.bedwars.domain.stats.service.PlanDataExtension")
-                    .getConstructor(StatisticsManager.class)
-                    .newInstance(statisticsManager);
-            extensionService.getMethod("register", Class.forName("com.djrapitops.plan.extension.DataExtension"))
-                    .invoke(extensions, extension);
-        } catch (ReflectiveOperationException | LinkageError exception) {
-            log("Could not register Plan statistics: {}", exception.getMessage());
-        }
+        PlanDataExtension.register(statisticsManager);
     }
 
     @Override
